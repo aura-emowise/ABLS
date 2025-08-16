@@ -1,0 +1,82 @@
+body {
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    background-color: #f0f0f0;
+    margin: 0;
+}
+
+.simulator-container {
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    text-align: center;
+}
+
+.car-back {
+    position: relative;
+    width: 300px;
+    height: 150px;
+    background-color: #333;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+}
+
+.brake-light {
+    width: 60px;
+    height: 40px;
+    background-color: #880000;
+    border-radius: 5px;
+    opacity: 0.2; /* Изначально выключен */
+    transition: opacity 0.2s ease-in-out;
+}
+
+.brake-light.on {
+    opacity: 1;
+    background-color: red;
+}
+
+/* Анимация для интенсивного торможения */
+.brake-light.blink-fast {
+    animation: blink-fast 0.2s infinite;
+}
+
+/* Анимация для экстренного торможения (стробоскоп) */
+.brake-light.strobe {
+    animation: strobe 0.1s infinite;
+}
+
+@keyframes blink-fast {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+}
+
+@keyframes strobe {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+}
+
+.controls {
+    margin: 20px 0;
+}
+
+input[type="range"] {
+    width: 250px;
+}
+
+button {
+    padding: 10px 20px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.status-display {
+    margin-top: 10px;
+}

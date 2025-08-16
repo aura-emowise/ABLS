@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABLS Simulator</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .brake-light {
+            /* Initial state: off */
+            opacity: 0.2;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .brake-light.on {
+            opacity: 1;
+        }
+        /* Animation for fast blinking */
+        .blink-fast {
+            animation: blinkFast 0.2s infinite;
+        }
+        /* Animation for strobe effect */
+        .strobe {
+            animation: strobeEffect 0.1s infinite;
+        }
+        @keyframes blinkFast {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        @keyframes strobeEffect {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        /* Gamification toggle switch */
+        .toggle-switch {
+            width: 44px;
+            height: 24px;
+            background-color: #4B5563; /* Gray */
+            border-radius: 9999px;
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        .toggle-switch.active {
+            background-color: #22C55E; /* Green */
+        }
+        .toggle-switch::before {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background-color: white;
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+        }
+        .toggle-switch.active::before {
+            transform: translateX(20px);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex flex-col items-center justify-center min-h-screen p-4">
+
+    <div class="bg-gray-800 rounded-2xl p-6 shadow-2xl max-w-lg w-full">
+        <h1 class="text-3xl font-bold mb-6 text-center text-red-500">ABLS Simulator</h1>
+        <p class="text-gray-400 text-center mb-6">A demonstration of an Adaptive Brake Light System (ABLS) based on G-force.</p>
+
+        <!-- Visual representation of the car's back -->
+        <div class="relative w-full h-40 bg-gray-700 rounded-xl mb-8 flex items-center justify-center overflow-hidden">
+            <div class="flex space-x-24">
+                <!-- Left brake light -->
+                <div id="brake-light-left" class="brake-light w-20 h-16 bg-red-600 rounded-lg shadow-inner"></div>
+                <!-- Right brake light -->
+                <div id="brake-light-right" class="brake-light w-20 h-16 bg-red-600 rounded-lg shadow-inner"></div>
+            </div>
+            <!-- Trunk/Lid -->
+            <div class="absolute inset-x-0 bottom-0 h-1/2 bg-gray-600 rounded-b-xl"></div>
+        </div>
+
+        <!-- Controls section -->
+        <div class="space-y-6">
+            <div class="flex flex-col items-center">
+                <label for="g-force-slider" class="text-lg font-medium mb-2">Deceleration Force:</label>
+                <input type="range" id="g-force-slider" name="g-force-slider" min="0" max="1.5" step="0.01" value="0" class="w-full h-2 bg-red-700 rounded-lg appearance-none cursor-pointer">
+                <span id="g-value" class="mt-2 text-xl font-bold text-red-500">0.00g</span>
+            </div>
+
+            <div class="flex justify-center space-x-4">
+                <button id="brake-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg transform transition duration-200 hover:scale-105">BRAKE</button>
+                <button id="reset-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg transform transition duration-200 hover:scale-105">RESET</button>
+            </div>
+            
+            <div class="text-center">
+                <p class="text-sm font-semibold text-gray-400">Current Mode:</p>
+                <p id="status-text" class="text-2xl font-bold mt-1 text-yellow-400 transition-colors duration-300">Waiting...</p>
+            </div>
+        </div>
+
+        <!-- Contextual settings -->
+        <div class="mt-8 pt-4 border-t border-gray-700">
+            <h2 class="text-xl font-semibold mb-4 text-center">Contextual Settings:</h2>
+            <div class="flex justify-center space-x-4">
+                <button id="city-btn" class="context-btn bg-gray-700 text-gray-300 py-2 px-6 rounded-lg font-semibold transform transition duration-200 hover:scale-105 hover:bg-gray-600">City</button>
+                <button id="highway-btn" class="context-btn bg-gray-700 text-gray-300 py-2 px-6 rounded-lg font-semibold transform transition duration-200 hover:scale-105 hover:bg-gray-600">Highway</button>
+                <button id="dry-btn" class="context-btn bg-gray-700 text-gray-300 py-2 px-6 rounded-lg font-semibold transform transition duration-200 hover:scale-105 hover:bg-gray-600">Dry</button>
+                <button id="wet-btn" class="context-btn bg-gray-700 text-gray-300 py-2 px-6 rounded-lg font-semibold transform transition duration-200 hover:scale-105 hover:bg-gray-600">Wet</button>
+            </div>
+        </div>
+
+        <!-- Gamification Section -->
+        <div class="mt-8 pt-4 border-t border-gray-700">
+            <h2 class="text-xl font-semibold mb-4 text-center text-emerald-400">Safe Driving Gamification 🎮</h2>
+            <div class="flex items-center justify-center space-x-4 mb-4">
+                <p class="text-md font-medium text-gray-300">Simulate keeping a safe distance:</p>
+                <div id="safe-distance-toggle" class="toggle-switch"></div>
+            </div>
+            <p id="score-text" class="text-center text-3xl font-bold text-white">Score: <span id="safe-distance-score" class="text-emerald-500">0</span></p>
+        </div>
+
+        <!-- Logbook Section -->
+        <div class="mt-8 pt-4 border-t border-gray-700">
+            <h2 class="text-xl font-semibold mb-4 text-center text-indigo-400">Braking Logbook 📝</h2>
+            <div id="logbook" class="h-48 overflow-y-auto bg-gray-700 rounded-lg p-4 space-y-2 text-sm text-gray-300">
+                <!-- Log entries will be added here dynamically -->
+                <p class="text-center text-gray-400 italic">No braking events recorded yet.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Get all necessary DOM elements
+            const gForceSlider = document.getElementById('g-force-slider');
+            const gValueDisplay = document.getElementById('g-value');
+            const brakeButton = document.getElementById('brake-btn');
+            const resetButton = document.getElementById('reset-btn');
+            const brakeLights = document.querySelectorAll('.brake-light');
+            const statusText = document.getElementById('status-text');
+            const contextButtons = document.querySelectorAll('.context-btn');
+            const safeDistanceToggle = document.getElementById('safe-distance-toggle');
+            const safeDistanceScoreDisplay = document.getElementById('safe-distance-score');
+            const logbookDiv = document.getElementById('logbook');
+
+            // Define default threshold values for g-force
+            let thresholds = {
+                intense: 0.4,
+                emergency: 0.7
+            };
+
+            // State variables
+            let safeDistanceActive = false;
+            let safeDistanceScore = 0;
+            let brakingLog = [];
+
+            // Helper function to get active context text
+            const getContext = () => {
+                let activeContexts = [];
+                contextButtons.forEach(btn => {
+                    if (btn.classList.contains('bg-red-600')) {
+                        activeContexts.push(btn.textContent);
+                    }
+                });
+                return activeContexts.join(' & ') || 'No specific context';
+            };
+
+            // Update g-force value display as the slider moves
+            gForceSlider.addEventListener('input', () => {
+                gValueDisplay.textContent = `${parseFloat(gForceSlider.value).toFixed(2)}g`;
+            });
+
+            // Function to update the logbook display
+            const updateLogbook = () => {
+                logbookDiv.innerHTML = ''; // Clear previous logs
+                if (brakingLog.length === 0) {
+                    logbookDiv.innerHTML = '<p class="text-center text-gray-400 italic">No braking events recorded yet.</p>';
+                    return;
+                }
+                // Display logs in reverse order (most recent first)
+                brakingLog.slice().reverse().forEach(entry => {
+                    const logEntry = document.createElement('p');
+                    logEntry.textContent = `[${entry.timestamp}] G-Force: ${entry.gForce.toFixed(2)}g - Mode: ${entry.mode}`;
+                    logbookDiv.appendChild(logEntry);
+                });
+            };
+
+            // Main function to handle braking logic
+            const applyBrakes = () => {
+                const gForce = parseFloat(gForceSlider.value);
+                let status = 'Waiting...';
+                let newEntry = { gForce: gForce, timestamp: new Date().toLocaleTimeString() };
+
+                // First, remove all animation classes
+                brakeLights.forEach(light => {
+                    light.classList.remove('on', 'blink-fast', 'strobe');
+                    light.style.backgroundColor = ''; // Reset background color
+                });
+
+                // Apply logic based on the current g-force and thresholds
+                if (gForce > 0.05) { // Small threshold to avoid accidental activation
+                    if (gForce >= thresholds.emergency) {
+                        // Emergency braking (strobe)
+                        brakeLights.forEach(light => light.classList.add('strobe'));
+                        status = 'Emergency Braking (Strobe)';
+                        statusText.classList.remove('text-yellow-400', 'text-green-400', 'text-gray-400');
+                        statusText.classList.add('text-red-500');
+                    } else if (gForce >= thresholds.intense) {
+                        // Intense braking (fast blink)
+                        brakeLights.forEach(light => light.classList.add('blink-fast'));
+                        status = 'Intense Braking (Flashing)';
+                        statusText.classList.remove('text-red-500', 'text-green-400', 'text-gray-400');
+                        statusText.classList.add('text-yellow-400');
+                    } else {
+                        // Normal braking (solid light)
+                        brakeLights.forEach(light => light.classList.add('on'));
+                        status = 'Normal Braking (Solid Light)';
+                        statusText.classList.remove('text-red-500', 'text-yellow-400', 'text-gray-400');
+                        statusText.classList.add('text-green-400');
+                        // Gamification logic: reward for normal braking while maintaining a safe distance
+                        if (safeDistanceActive) {
+                            safeDistanceScore += 10;
+                            safeDistanceScoreDisplay.textContent = safeDistanceScore;
+                        }
+                    }
+                } else {
+                    // No braking
+                    statusText.classList.remove('text-red-500', 'text-yellow-400', 'text-green-400');
+                    statusText.classList.add('text-gray-400');
+                }
+                
+                statusText.textContent = status;
+                newEntry.mode = status;
+                brakingLog.push(newEntry);
+                updateLogbook();
+            };
+
+            // Attach event listener to the brake button
+            brakeButton.addEventListener('click', applyBrakes);
+            
+            // Attach event listener to the reset button
+            resetButton.addEventListener('click', () => {
+                gForceSlider.value = 0;
+                gValueDisplay.textContent = '0.00g';
+                brakeLights.forEach(light => {
+                    light.classList.remove('on', 'blink-fast', 'strobe');
+                });
+                statusText.textContent = 'Waiting...';
+                statusText.classList.remove('text-red-500', 'text-yellow-400', 'text-green-400');
+                statusText.classList.add('text-gray-400');
+                brakingLog = []; // Reset log
+                safeDistanceScore = 0; // Reset score
+                safeDistanceScoreDisplay.textContent = safeDistanceScore;
+                updateLogbook();
+            });
+
+            // Logic for contextual switches
+            contextButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // Reset all buttons to default style
+                    contextButtons.forEach(b => b.classList.remove('bg-red-600', 'text-white'));
+                    
+                    // Highlight the clicked button
+                    btn.classList.add('bg-red-600', 'text-white');
+
+                    // Adjust thresholds based on the selected context
+                    switch(btn.id) {
+                        case 'city-btn':
+                            thresholds.intense = 0.3; // Lower thresholds for city traffic
+                            thresholds.emergency = 0.6;
+                            break;
+                        case 'highway-btn':
+                            thresholds.intense = 0.4;
+                            thresholds.emergency = 0.7;
+                            break;
+                        case 'dry-btn':
+                            thresholds.intense = 0.4;
+                            thresholds.emergency = 0.7;
+                            break;
+                        case 'wet-btn':
+                            thresholds.intense = 0.35; // Lower thresholds for wet conditions
+                            thresholds.emergency = 0.65;
+                            break;
+                    }
+
+                    // Re-apply logic immediately after changing context
+                    applyBrakes();
+                });
+            });
+
+            // Gamification toggle logic
+            safeDistanceToggle.addEventListener('click', () => {
+                safeDistanceActive = !safeDistanceActive;
+                safeDistanceToggle.classList.toggle('active');
+            });
+
+        });
+    </script>
+</body>
+</html>
